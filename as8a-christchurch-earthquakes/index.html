@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beneath Christchurch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a field geologist's instrument - calm, exact, a little grave (185 lives were lost).
+   IDEA: a cut block of the Earth on a survey table: aerial photo on top, the crust below, quakes hanging in it.
+   PICTURE: full-screen 3D block - LINZ imagery draped on terrain, glass depth frame, earthquakes as lit spheres.
+   COLOUR and TYPE: basalt black ground, bone-white text, magma ramp for magnitude (amber to oxblood); Barlow Condensed + IBM Plex Sans.
+   LAYOUT: scene fills the screen; instrument panel on the left (bottom sheet on phones); details card bottom-right. */
+:root{color-scheme:dark;--bg:#090b0e;--panel:rgba(14,17,21,.88);--ink:#ece8e1;--mute:#a19c94;--line:rgba(255,255,255,.12);--amber:#ffb347;--ox:#8c1d3f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15.5px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow:hidden}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;line-height:1.02;margin:0;text-wrap:balance}
+h1{font-size:44px}
+aside h2{font-size:19px;font-weight:500;color:var(--mute);margin:18px 0 8px}
+p{margin:0 0 .8em}
+#scene{position:fixed;inset:0}
+#scene canvas{display:block;width:100%;height:100%;touch-action:none}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lab{position:absolute;transform:translate(-50%,-100%);padding:3px 8px;border-radius:3px;background:rgba(9,11,14,.78);font-size:13px;white-space:nowrap;border:1px solid var(--line)}
+.lab.q{background:none;border:0;padding:0;font:600 14px "Barlow Condensed",sans-serif;color:#fff;text-shadow:0 1px 3px #000,0 0 6px #000;transform:translate(-50%,-140%)}
+.lab.d{background:none;border:0;color:var(--mute);font-size:13px;transform:translate(6px,-50%)}
+.lab.m{background:var(--amber);color:#1a1206;font-weight:600;border:0}
+aside{position:fixed;top:16px;left:16px;bottom:16px;width:360px;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:10px;padding:22px 22px 18px;overflow-y:auto}
+.kick{color:var(--amber);font-size:14px;font-weight:600;margin-bottom:8px}
+.lede{color:#d4cfc6;margin-top:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+button,.seg label{font:600 14px "IBM Plex Sans",sans-serif;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:8px 12px;cursor:pointer}
+button:hover,.seg label:hover{background:rgba(255,255,255,.12)}
+button:focus-visible,input:focus-visible+span,input[type=range]:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+button.on{background:var(--amber);color:#1a1206;border-color:var(--amber)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg input{position:absolute;opacity:0}
+.seg label{display:block;text-align:center;line-height:1.25}
+.seg label small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.seg input:checked+label{background:rgba(255,179,71,.16);border-color:var(--amber)}
+.seg input:checked+label small{color:#e6d2b5}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;margin:6px 0 10px;font-size:14px}
+.ctl input{grid-column:1/-1;width:100%;height:32px;accent-color:var(--amber);margin:0}
+.ctl output{font-weight:600;white-space:nowrap}
+.legend{display:flex;align-items:flex-end;gap:12px;margin:8px 0 4px;flex-wrap:wrap}
+.legend div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;color:var(--mute)}
+.legend i{display:block;border-radius:50%}
+.ramp{height:10px;border-radius:5px;margin:8px 0 4px}
+.tick{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.note{font-size:13.5px;color:var(--mute)}
+#info{position:fixed;right:16px;bottom:16px;width:330px;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:10px;padding:16px 18px;display:none}
+#info.show{display:block}
+#info h2{font-size:30px}
+#info dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:10px 0 0;font-size:14px}
+#info dt{color:var(--mute)}#info dd{margin:0;font-weight:600}
+#info .x{position:absolute;top:8px;right:8px;min-height:36px;padding:4px 10px}
+#north{position:fixed;top:16px;right:16px;width:52px;height:52px;border-radius:50%;background:var(--panel);border:1px solid var(--line);display:grid;place-items:center}
+#north svg{width:30px;height:30px}
+#hint{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:14px;display:none;white-space:nowrap}
+#hint.show{display:block}
+#load{position:fixed;inset:0;display:grid;place-items:center;color:var(--mute);pointer-events:none}
+footer{font-size:13px;color:var(--mute);margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+a{color:inherit}
+@media(max-width:820px){
+ aside{top:auto;left:0;right:0;bottom:0;width:auto;max-height:46vh;border-radius:14px 14px 0 0;padding:16px 16px 12px}
+ h1{font-size:34px}
+ #info{right:8px;left:8px;width:auto;bottom:calc(46vh + 8px)}
+ #north{top:10px;right:10px}
+ #hint{top:auto;bottom:calc(46vh + 10px);white-space:normal;width:max-content;max-width:90vw}
+}
+</style>
+</head>
+<body>
+<div id="scene" aria-label="3D scene of earthquakes beneath Christchurch" role="img"></div>
+<div id="labels" aria-hidden="true"></div>
+<div id="load">Loading the scene…</div>
+
+<aside>
+ <div class="kick">22 February 2011 · 12:51 pm · Christchurch, New Zealand</div>
+ <h1>Beneath Christchurch</h1>
+ <p class="lede">A shallow magnitude 6.1 rupture, only 5.9 km below the Port Hills, shook the city at lunchtime. 185 people died, 115 of them when the CTV Building collapsed. Fade the ground away and look underneath the city.</p>
+
+ <h2>Ground</h2>
+ <div class="ctl"><label for="op">Imagery transparency</label><output id="opv">0%</output><input id="op" type="range" min="0" max="100" value="0"></div>
+ <div class="ctl"><label for="ex">Terrain height exaggeration</label><output id="exv">2×</output><input id="ex" type="range" min="1" max="5" step="0.5" value="2"></div>
+
+ <h2>Earthquakes</h2>
+ <div class="seg" role="radiogroup" aria-label="Earthquake data">
+  <input type="radio" name="ds" id="ds1" value="usgs" checked><label for="ds1">USGS<small>2008–2018 · lesson data</small></label>
+  <input type="radio" name="ds" id="ds2" value="geonet"><label for="ds2">GeoNet<small>2010–2012 · every quake</small></label>
+ </div>
+ <div class="ctl" style="margin-top:12px"><label for="mm">Minimum magnitude</label><output id="mmv">4.1</output><input id="mm" type="range" min="1.5" max="6" step="0.1" value="4.1"></div>
+ <p class="note" id="count"></p>
+ <div id="legend"></div>
+ <div id="timebox" hidden>
+  <div class="ctl"><label for="tm">Sequence up to</label><output id="tmv"></output><input id="tm" type="range" min="0" max="1000" value="1000"></div>
+  <button id="play">Play the sequence</button>
+ </div>
+
+ <h2>Measure</h2>
+ <div class="row">
+  <button id="lesson">M6.1 to CTV Building</button>
+  <button id="meas">Measure any two</button>
+ </div>
+ <p class="note" id="mres" style="margin-top:8px">Click an earthquake or a landmark for its details.</p>
+
+ <h2>View</h2>
+ <div class="row">
+  <button data-v="top">Top down</button><button data-v="under">Underground</button><button data-v="side">From the side</button>
+ </div>
+
+ <footer>Thanakrit Somrit · 6641005022 · Assignment 8A</footer>
+</aside>
+
+<div id="info" role="dialog" aria-live="polite"><button class="x" id="infox" aria-label="Close details">✕</button><div id="infob"></div></div>
+<div id="north" title="North"><svg viewBox="-15 -15 30 30" aria-label="North arrow"><g id="nr"><path d="M0-12 L5 4 L0 1 L-5 4Z" fill="#ece8e1"/><text y="13" text-anchor="middle" font-size="8" fill="#a19c94" font-family="IBM Plex Sans">N</text></g></svg></div>
+<div id="hint"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const NZT = new Intl.DateTimeFormat('en-NZ', {timeZone: 'Pacific/Auckland', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit'});
+const NZD = new Intl.DateTimeFormat('en-NZ', {timeZone: 'Pacific/Auckland', day: 'numeric', month: 'short', year: 'numeric'});
+const host = $('#scene');
+const R = new THREE.WebGLRenderer({antialias: true});
+R.setPixelRatio(Math.min(devicePixelRatio, 2)); host.appendChild(R.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x090b0e);
+scene.fog = new THREE.Fog(0x090b0e, 60, 130);
+const cam = new THREE.PerspectiveCamera(40, 1, 0.05, 400);
+const ctl = new THREE.OrbitControls(cam, R.domElement);
+ctl.enableDamping = true; ctl.dampingFactor = .08; ctl.minDistance = 3; ctl.maxDistance = 90; ctl.maxPolarAngle = Math.PI;
+scene.add(new THREE.HemisphereLight(0xfff4e6, 0x2a2f38, .65));
+const sun = new THREE.DirectionalLight(0xffffff, .8); sun.position.set(-20, 30, 15); scene.add(sun);
+
+// magnitude ramp: amber -> vermilion -> oxblood -> deep violet
+const RAMP = [[2.5, '#ffe9a8'], [3.5, '#ffb347'], [4.5, '#f0612e'], [5.3, '#b8233f'], [6.0, '#4a1458']];
+const magCol = m => { const c = new THREE.Color();
+  if (m <= RAMP[0][0]) return c.set(RAMP[0][1]); if (m >= RAMP.at(-1)[0]) return c.set(RAMP.at(-1)[1]);
+  for (let i = 1; i < RAMP.length; i++) if (m <= RAMP[i][0]) { const t = (m - RAMP[i - 1][0]) / (RAMP[i][0] - RAMP[i - 1][0]); return c.set(RAMP[i - 1][1]).lerp(new THREE.Color(RAMP[i][1]), t); } };
+const TIME = [[0, '#1fd1c1'], [.18, '#3aa0ff'], [.22, '#ffd23f'], [.55, '#ff8c2a'], [1, '#ff2d6f']];
+const timeCol = t => { const c = new THREE.Color(); for (let i = 1; i < TIME.length; i++) if (t <= TIME[i][0]) return c.set(TIME[i - 1][1]).lerp(new THREE.Color(TIME[i][1]), (t - TIME[i - 1][0]) / (TIME[i][0] - TIME[i - 1][0])); return c.set(TIME.at(-1)[1]); };
+const T0 = Date.UTC(2010, 8, 1), T1 = Date.UTC(2013, 0, 1);
+// lesson sizing: 200 m (M2.5) to 1000 m (M6+) diameter
+const radius = m => (0.2 + 0.8 * Math.min(1, Math.max(0, (m - 2.5) / 3.5))) / 2;
+
+Promise.all([fetch('data/scene.json').then(r => r.json()), fetch('data/dem.json').then(r => r.json())]).then(([S, DEM]) => {
+  $('#load').remove();
+  const [X0, Y0, X1, Y1] = S.extent, W = (X1 - X0) / 1000, H = (Y1 - Y0) / 1000;
+  const P = (x, y, h) => new THREE.Vector3(x / 1000, h, -y / 1000);
+  let EX = 2;
+  const elev = (x, y) => {  // DEM metres at local metres x,y
+    const j = Math.max(0, Math.min(DEM.nx - 1, Math.round((x + W * 500) / DEM.cell)));
+    const i = Math.max(0, Math.min(DEM.ny - 1, Math.round((H * 500 - y) / DEM.cell)));
+    return Math.max(0, DEM.z[i * DEM.nx + j]);
+  };
+  // terrain
+  const g = new THREE.PlaneGeometry(W, H, DEM.nx - 1, DEM.ny - 1);
+  const pa = g.attributes.position;
+  for (let k = 0; k < pa.count; k++) pa.setZ(k, Math.max(0, DEM.z[k]) / 1000);
+  g.rotateX(-Math.PI / 2); g.computeVertexNormals();
+  const tl = new THREE.TextureLoader();
+  const tmat = new THREE.MeshBasicMaterial({map: tl.load('data/imagery.jpg'), alphaMap: tl.load('data/mask.png'), transparent: true, alphaTest: .02, side: THREE.DoubleSide});
+  tmat.map.anisotropy = R.capabilities.getMaxAnisotropy();
+  const terrain = new THREE.Mesh(g, tmat); terrain.scale.y = EX; terrain.renderOrder = 5; scene.add(terrain);
+  // glass depth frame
+  const frame = new THREE.Group(); scene.add(frame);
+  const lm = new THREE.LineBasicMaterial({color: 0xffffff, transparent: true, opacity: .14});
+  const rect = y => { const h = W / 2, v = H / 2; return [[-h, y, -v], [h, y, -v], [h, y, -v], [h, y, v], [h, y, v], [-h, y, v], [-h, y, v], [-h, y, -v]]; };
+  const segs = [];
+  for (const d of [0, 5, 10, 15, 20, 25]) segs.push(...rect(-d));
+  for (const [x, z] of [[-W / 2, -H / 2], [W / 2, -H / 2], [W / 2, H / 2], [-W / 2, H / 2]]) segs.push([x, 0, z], [x, -25, z]);
+  const fg = new THREE.BufferGeometry().setFromPoints(segs.map(p => new THREE.Vector3(...p)));
+  frame.add(new THREE.LineSegments(fg, lm));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({color: 0x161a20, transparent: true, opacity: .55, side: THREE.DoubleSide}));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = -25; scene.add(floor);
+  const labels = $('#labels'), tags = [];
+  const tag = (cls, text, pos, show = () => true) => { const e = document.createElement('div'); e.className = 'lab ' + cls; e.textContent = text; labels.appendChild(e); const t = {e, pos, show}; tags.push(t); return t; };
+  for (const d of [5, 10, 15, 20, 25]) tag('d', d + ' km deep', new THREE.Vector3(W / 2, -d, H / 2));
+
+  // landmarks
+  const pick = [];
+  const pinGeo = new THREE.CylinderGeometry(.03, .03, 1, 8);
+  const LMS = S.landmarks.map(l => {
+    const h = elev(l.x, l.y);
+    const m = new THREE.Mesh(pinGeo, new THREE.MeshBasicMaterial({color: 0xffffff}));
+    m.scale.y = .9; scene.add(m);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(.09, 16, 12), new THREE.MeshBasicMaterial({color: l.n === 'CTV Building' ? 0xffb347 : 0xffffff}));
+    scene.add(head);
+    const o = {kind: 'lm', ...l, h, m, head};
+    o.place = () => { const b = P(l.x, l.y, h / 1000 * EX); m.position.copy(b).setY(b.y + .45); head.position.copy(b).setY(b.y + .9); o.top = head.position; };
+    o.place(); head.userData.obj = o; pick.push(head);
+    const key = ['CTV Building', 'AMI Stadium'].includes(l.n);
+    o.tag = tag('', l.n, head.position, () => key || cam.position.distanceTo(ctl.target) < 6);
+    return o;
+  });
+
+  // earthquakes: one instanced mesh per dataset
+  const sph = new THREE.SphereGeometry(1, 20, 14);
+  const mk = n => { const im = new THREE.InstancedMesh(sph, new THREE.MeshLambertMaterial({emissive: 0x1a0d05}), n); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(im); return im; };
+  const US = S.usgs.map(e => ({kind: 'eq', src: 'USGS', x: e.x, y: e.y, d: e.d, m: e.m, t: Date.parse(e.t), place: e.p}));
+  const GN = S.geonet.map(e => ({kind: 'eq', src: 'GeoNet', x: e[0], y: e[1], d: e[2], m: e[3], t: Date.parse(e[4] + 'Z')}));
+  const imU = mk(US.length), imG = mk(GN.length);
+  US.forEach((e, i) => imU.setColorAt(i, magCol(e.m)));
+  GN.forEach((e, i) => imG.setColorAt(i, timeCol((e.t - T0) / (T1 - T0))));
+  imU.userData.list = US; imG.userData.list = GN; pick.push(imU, imG);
+  const main = US.reduce((a, b) => b.m > a.m ? b : a);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(radius(6.1) + .18, .025, 8, 48), new THREE.MeshBasicMaterial({color: 0xffffff}));
+  ring.position.copy(P(main.x, main.y, -main.d)); scene.add(ring);
+  const bigTags = US.filter(e => e.m >= 5).map(e => tag('q', 'M' + e.m.toFixed(1), P(e.x, e.y, -e.d + radius(e.m) + .1), () => state.ds === 'usgs' && e.m >= state.mm));
+
+  const state = {ds: 'usgs', mm: 4.1, tcut: T1};
+  const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3();
+  const refresh = () => {
+    let n = 0;
+    const put = (im, list, on, tcut) => list.forEach((e, i) => {
+      let s = on && e.m >= state.mm && e.t <= tcut ? radius(e.m) : 0;
+      if (s && list === GN) { const age = (tcut - e.t) / 864e5; if (age < 6) s *= 1 + (6 - age) / 3; s *= .8; }
+      if (s) n++;
+      M4.compose(P(e.x, e.y, -e.d), Q, V.set(s || 1e-6, s || 1e-6, s || 1e-6)); im.setMatrixAt(i, M4);
+    });
+    put(imU, US, state.ds === 'usgs', Infinity); put(imG, GN, state.ds === 'geonet', state.tcut);
+    imU.instanceMatrix.needsUpdate = imG.instanceMatrix.needsUpdate = true;
+    if (imU.instanceColor) imU.instanceColor.needsUpdate = true; if (imG.instanceColor) imG.instanceColor.needsUpdate = true;
+    const tot = state.ds === 'usgs' ? US.length : GN.length;
+    $('#count').textContent = `Showing ${n.toLocaleString()} of ${tot.toLocaleString()} earthquakes in this block.`;
+    ring.visible = state.ds === 'usgs' && main.m >= state.mm;
+  };
+  const legend = () => {
+    if (state.ds === 'usgs') $('#legend').innerHTML = '<div class="legend">' + [3, 4, 5, 6].map(m => { const d = Math.round(radius(m) * 2 * 26); return `<div><i style="width:${d}px;height:${d}px;background:#${magCol(m).getHexString()}"></i>M${m}${m === 6 ? '+' : ''}</div>`; }).join('') + '</div><p class="note">Sphere size and colour by magnitude; 1 km wide at M6. Labels mark M5 and above.</p>';
+    else $('#legend').innerHTML = `<div class="ramp" style="background:linear-gradient(90deg,${TIME.map(s => s[1] + ' ' + s[0] * 100 + '%').join(',')})"></div><div class="tick"><span>Sep 2010</span><span>2011</span><span>2012</span><span>2013</span></div><p class="note">Colour by date; size by magnitude. Newest quakes swell briefly during playback.</p>`;
+    $('#timebox').hidden = state.ds !== 'geonet';
+  };
+
+  // controls
+  $('#op').oninput = e => { const v = +e.target.value; $('#opv').textContent = v + '%'; tmat.opacity = 1 - v / 100; tmat.depthWrite = v < 5; };
+  $('#ex').oninput = e => { EX = +e.target.value; $('#exv').textContent = EX + '×'; terrain.scale.y = EX; LMS.forEach(l => l.place()); if (meas.line) drawMeasure(); };
+  for (const r of document.querySelectorAll('input[name=ds]')) r.onchange = e => { state.ds = e.target.value; if (state.ds === 'geonet' && +$('#mm').value > 3) { $('#mm').value = 3; $('#mm').oninput({target: $('#mm')}); } legend(); refresh(); };
+  $('#mm').oninput = e => { state.mm = +e.target.value; $('#mmv').textContent = state.mm.toFixed(1); refresh(); };
+  const setT = f => { state.tcut = T0 + (T1 - T0) * f; $('#tmv').textContent = NZD.format(new Date(Math.min(state.tcut, T1 - 1))); refresh(); };
+  $('#tm').oninput = e => { playing = false; $('#play').textContent = 'Play the sequence'; setT(e.target.value / 1000); };
+  let playing = false, pt = 0;
+  $('#play').onclick = () => { playing = !playing; $('#play').textContent = playing ? 'Pause' : 'Play the sequence'; if (playing && +$('#tm').value >= 1000) $('#tm').value = 0; };
+  setT(1);
+
+  // views
+  const views = {top: [[0, 34, .01], [0, 0, 0]], under: [[16, -14, 22], [0, -6, 0]], side: [[0, -8, 34], [0, -8, 0]], start: [[20, 22, 34], [0, -5, 0]]};
+  let anim = null;
+  const goView = v => { const [p, t] = views[v]; anim = {t0: performance.now(), p0: cam.position.clone(), q0: ctl.target.clone(), p1: new THREE.Vector3(...p), q1: new THREE.Vector3(...t)}; };
+  for (const b of document.querySelectorAll('[data-v]')) b.onclick = () => goView(b.dataset.v);
+  cam.position.set(...views.start[0]); ctl.target.set(...views.start[1]);
+
+  // picking, info, measurement
+  const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+  const realPos = o => o.kind === 'eq' ? [o.x, o.y, -o.d * 1000] : [o.x, o.y, o.h];
+  const dist = (a, b) => { const [ax, ay, az] = realPos(a), [bx, by, bz] = realPos(b); const hz = Math.hypot(ax - bx, ay - by); return {hz: hz / 1000, v: Math.abs(az - bz) / 1000, s: Math.hypot(hz, az - bz) / 1000}; };
+  const meas = {on: false, a: null, line: null, lab: null, pair: null};
+  const name = o => o.kind === 'lm' ? o.n : `M${o.m.toFixed(1)} earthquake`;
+  const scenePos = o => o.kind === 'lm' ? o.top.clone() : P(o.x, o.y, -o.d);
+  const drawMeasure = () => {
+    const [a, b] = meas.pair; if (meas.line) scene.remove(meas.line);
+    meas.line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([scenePos(a), scenePos(b)]), new THREE.LineDashedMaterial({color: 0xffb347, dashSize: .25, gapSize: .12}));
+    meas.line.computeLineDistances(); scene.add(meas.line);
+    const d = dist(a, b);
+    if (!meas.lab) meas.lab = tag('m', '', new THREE.Vector3());
+    meas.lab.e.textContent = d.s.toFixed(1) + ' km'; meas.lab.pos.copy(scenePos(a)).lerp(scenePos(b), .5);
+    $('#mres').innerHTML = `<b>${esc(name(a))}</b> to <b>${esc(name(b))}</b>: <b>${d.s.toFixed(1)} km</b> in a straight line (${d.hz.toFixed(1)} km across the map, ${d.v.toFixed(1)} km vertically).`;
+  };
+  const setPair = (a, b) => { meas.pair = [a, b]; drawMeasure(); };
+  const ctv = LMS.find(l => l.n === 'CTV Building');
+  const showInfo = o => {
+    const d = dist(o, ctv);
+    $('#infob').innerHTML = o.kind === 'eq'
+      ? `<h2>M${o.m.toFixed(1)}</h2><dl><dt>When</dt><dd>${esc(NZT.format(new Date(o.t)))} NZ time</dd><dt>Depth</dt><dd>${o.d.toFixed(1)} km</dd><dt>To CTV Building</dt><dd>${d.s.toFixed(1)} km straight line</dd><dt>Source</dt><dd>${o.src}${o.place ? ' · ' + esc(o.place) : ''}</dd></dl>`
+      : `<h2>${esc(o.n)}</h2><dl><dt>Ground height</dt><dd>${Math.round(o.h)} m</dd><dt>To the M6.1</dt><dd>${dist(o, main).s.toFixed(1)} km straight line</dd></dl>`;
+    $('#info').classList.add('show');
+  };
+  $('#infox').onclick = () => $('#info').classList.remove('show');
+  const hint = t => { $('#hint').textContent = t; $('#hint').classList.toggle('show', !!t); };
+  $('#meas').onclick = () => { meas.on = !meas.on; meas.a = null; $('#meas').classList.toggle('on', meas.on); hint(meas.on ? 'Click the first earthquake or landmark' : ''); };
+  $('#lesson').onclick = () => { setPair(main, ctv); goView('under'); if (+$('#op').value < 40) { $('#op').value = 40; $('#op').oninput({target: $('#op')}); } showInfo(main); };
+  let down = null;
+  R.domElement.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
+  R.domElement.addEventListener('pointerup', e => {
+    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+    const r = R.domElement.getBoundingClientRect();
+    mouse.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+    ray.setFromCamera(mouse, cam);
+    const hit = ray.intersectObjects(pick).find(h => h.object.isInstancedMesh ? (h.object.getMatrixAt(h.instanceId, M4), M4.elements[0] > 1e-4) : true);
+    if (!hit) return;
+    const o = hit.object.isInstancedMesh ? hit.object.userData.list[hit.instanceId] : hit.object.userData.obj;
+    if (meas.on) { if (!meas.a) { meas.a = o; hint('Now click the second one'); } else { setPair(meas.a, o); meas.a = null; meas.on = false; $('#meas').classList.remove('on'); hint(''); } }
+    else showInfo(o);
+  });
+
+  // layout + loop
+  const layout = () => { const w = host.clientWidth, h = host.clientHeight; R.setSize(w, h, false); cam.aspect = w / h;
+    const off = innerWidth > 820 ? -Math.min(190, w * .2) : 0, offy = innerWidth > 820 ? 0 : h * .2;
+    cam.setViewOffset(w, h, off, offy, w, h); cam.updateProjectionMatrix(); };
+  const ro = new ResizeObserver(layout); ro.observe(host); layout();
+  legend(); refresh();
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+  const tmp = new THREE.Vector3(); let last = performance.now();
+  const tick = now => {
+    const dt = now - last; last = now;
+    if (anim) { const t = Math.min(1, (now - anim.t0) / 1400), e = ease(t); cam.position.lerpVectors(anim.p0, anim.p1, e); ctl.target.lerpVectors(anim.q0, anim.q1, e); if (t >= 1) anim = null; }
+    if (playing) { pt = Math.min(1000, +$('#tm').value + dt / 1000 * 40); $('#tm').value = pt; setT(pt / 1000); if (pt >= 1000) { playing = false; $('#play').textContent = 'Play the sequence'; } }
+    ctl.update();
+    const w = host.clientWidth, h = host.clientHeight;
+    for (const t of tags) {
+      tmp.copy(t.pos).project(cam);
+      const ok = tmp.z < 1 && t.show();
+      t.e.style.display = ok ? '' : 'none';
+      if (ok) { t.e.style.left = ((tmp.x + 1) / 2 * w) + 'px'; t.e.style.top = ((1 - tmp.y) / 2 * h) + 'px'; }
+    }
+    const az = Math.atan2(cam.position.x - ctl.target.x, cam.position.z - ctl.target.z);
+    $('#nr').setAttribute('transform', `rotate(${az * 180 / Math.PI})`);
+    R.render(scene, cam); requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}).catch(err => { $('#load').textContent = 'The scene data could not be loaded.'; console.error(err); });
+}
+</script>
+</body>
+</html>

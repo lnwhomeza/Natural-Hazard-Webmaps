@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grenada Landslide Risk</title>
+<link rel="stylesheet" href="data/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a hazard planner's briefing - direct, factual, useful to someone deciding where to look first.
+   IDEA: a planning sheet from a ministry of works: the map is the evidence, the method is written down beside it.
+   PICTURE: an interactive map - island hillshade, five-class susceptibility, 20 cm aerial photo, every detected building coloured by its risk.
+   COLOUR and TYPE: white sheet, rainforest-green ink, the lesson's green-to-red susceptibility ramp as the only colour; Archivo + Source Sans 3.
+   LAYOUT: finding as title with four figures, map with controls and legend, buildings-by-class bars, then the analysis steps with small maps. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1512);--ink:light-dark(#12261b,#e6ede8);--mute:light-dark(#56665c,#9fb0a5);--line:light-dark(#d9e0db,#26332b);--panel:light-dark(#f4f7f5,#151d18);
+ --c1:#1a9850;--c2:#91cf60;--c3:#fee08b;--c4:#fc8d59;--c5:#d73027}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif;font-weight:800;line-height:1.06;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,4.6vw,50px)}
+h2{font-size:clamp(26px,3vw,34px)}
+h3{font-size:20px;font-weight:800}
+p{margin:0 0 .9em;max-width:68ch}
+a{color:inherit}
+.band{padding:clamp(24px,3.6vw,52px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.kick{font-weight:600;color:var(--c5);font-size:15px;margin-bottom:10px}
+.dek{color:var(--mute);font-size:18px;margin-top:12px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:3px solid var(--ink);border-bottom:1px solid var(--line);margin-top:22px}
+.kpis div{padding:12px 14px 12px 0}
+.kpis b{display:block;font:800 clamp(26px,3vw,38px)/1.1 Archivo,sans-serif;white-space:nowrap}
+.kpis span{font-size:15px;color:var(--mute)}
+.mapgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;margin-top:22px}
+#map{height:min(72vh,680px);min-height:420px;border:1px solid var(--line);background:#c4d6e0}
+.side h3{margin:0 0 8px;font-size:17px}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+button{font:600 15px "Source Sans 3",sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:8px 12px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--c4);outline-offset:2px}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:15px;margin-bottom:14px}
+.ctl input{grid-column:1/-1;width:100%;accent-color:var(--ink);height:30px;margin:0}
+.leg{display:grid;gap:6px;margin-bottom:16px;font-size:15px}
+.leg div{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:10px;align-items:center}
+.leg i{width:18px;height:14px;border-radius:2px}
+.leg em{font-style:normal;color:var(--mute);font-variant-numeric:tabular-nums}
+.bars{display:grid;gap:8px;margin-top:14px}
+.bars div{display:grid;grid-template-columns:90px minmax(0,1fr) 92px;gap:12px;align-items:center;font-size:15px}
+.bars s{display:block;height:22px;border-radius:2px;text-decoration:none}
+.bars b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{font-size:15px;color:var(--mute)}
+.steps{display:grid;gap:34px;margin-top:22px}
+.step{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(18px,3vw,40px);align-items:start;border-top:1px solid var(--line);padding-top:22px}
+.step .tag{font-weight:600;color:var(--mute);font-size:15px;margin-bottom:6px}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+.thumbs figure{margin:0;font-size:14px;color:var(--mute)}
+.thumbs img{display:block;width:100%;aspect-ratio:4387/5497;object-fit:contain;background:var(--panel);border:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;color:var(--mute);font-weight:600;border-bottom:2px solid var(--ink);padding:6px 8px 6px 0}
+td{border-bottom:1px solid var(--line);padding:7px 8px 7px 0;font-variant-numeric:tabular-nums}
+td.n,th.n{text-align:right;white-space:nowrap}
+.formula{font:600 18px "Source Sans 3",sans-serif;background:var(--panel);border-left:4px solid var(--c4);padding:12px 16px;margin:10px 0 14px}
+.leaflet-container{font:15px "Source Sans 3",sans-serif}
+.leaflet-popup-content{font-size:15px;line-height:1.45;margin:12px 14px}
+.leaflet-popup-content b{font-size:17px}
+footer{border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+@media(max-width:900px){.mapgrid,.step{grid-template-columns:minmax(0,1fr)}#map{height:62vh}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+ <div class="kick">Assignment 9 · Identify infrastructure at risk of landslides · Grenada, Caribbean</div>
+ <h1>One building in six in the study area stands on high landslide risk ground</h1>
+ <p class="dek">Building footprints traced from 20 cm aerial photos by a deep-learning model, laid over a landslide susceptibility model built from soil, slope, land use and distance to rivers. Click any building on the map for its risk class.</p>
+ <div class="kpis" id="kpis"></div>
+</div></header>
+
+<main class="band" style="padding-top:0"><div class="wrap">
+ <h2>Landslide susceptibility and buildings</h2>
+ <div class="mapgrid">
+  <div id="map" role="region" aria-label="Map of landslide susceptibility and buildings in Grenada"></div>
+  <div class="side">
+   <h3>Show</h3>
+   <div class="btns">
+    <button id="bZones" aria-pressed="true">Risk zones</button>
+    <button id="bAir" aria-pressed="false">Aerial photo</button>
+    <button id="bHigh" aria-pressed="false">High-risk buildings only</button>
+   </div>
+   <div class="ctl"><label for="op">Risk zone opacity</label><output id="opv">65%</output><input id="op" type="range" min="0" max="100" value="65"></div>
+   <div class="btns"><button id="zStudy">Zoom to buildings</button><button id="zIsland">Whole island</button></div>
+   <h3>Landslide susceptibility</h3>
+   <div class="leg" id="leg"></div>
+   <p class="note">Each building takes the highest class found under its footprint. Zones are the lesson's 1–5 classes at 5 m resolution.</p>
+  </div>
+ </div>
+ <h3 style="margin-top:28px">Detected buildings by susceptibility class</h3>
+ <div class="bars" id="bars"></div>
+</div></main>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+ <h2>How the at-risk buildings were found</h2>
+ <p style="margin-top:10px">The workflow follows the Learn ArcGIS lesson in two parts: extract buildings from imagery, then model landslide susceptibility and overlay the two. Here every step was re-run outside ArcGIS, using the lesson's own data and the exact rules stored in its raster function template.</p>
+ <div class="steps">
+  <div class="step"><div>
+   <div class="tag">Part 1 · Buildings</div>
+   <h3>Detect buildings in the aerial photos</h3>
+   <p style="margin-top:8px">Sixteen 1 km × 1 km tiles of 2017 aerial photography (20 cm pixels, RGB) are combined into one mosaic. The pretrained deep-learning model <b>Building Footprint Extraction – USA</b> from ArcGIS Living Atlas runs over it with <b>Detect Objects Using Deep Learning</b> at a confidence threshold of <b>0.6</b>. The result is <b id="nb">5,066</b> building footprint polygons over a 4 × 4 km area in the south of the island.</p>
+  </div><div class="thumbs"><figure><img src="data/aerial.jpg" alt="Aerial photo mosaic of the building study area" style="aspect-ratio:1"><figcaption>Aerial mosaic, 16 tiles</figcaption></figure></div></div>
+
+  <div class="step"><div>
+   <div class="tag">Part 2 · Susceptibility</div>
+   <h3>Score four landslide factors from 1 to 10</h3>
+   <p style="margin-top:8px">Each input is turned into a score where 10 means the most likely to fail.</p>
+   <table><thead><tr><th>Factor</th><th>How it is scored</th></tr></thead><tbody>
+    <tr><td>Slope</td><td>Calculated from the 5 m lidar elevation, then 0–5° = 1 up to 68–90° = 10</td></tr>
+    <tr><td>Soil type</td><td>Remapped by type: the very steep, shallow phases of Belmont and Palmiste clay loam score 10, Capitol clay loam 8–9; beach, swamp and saline soils score 1</td></tr>
+    <tr><td>Land use</td><td>Mines, dumps and construction sites score 10; pasture, crops and forest 7–8; scrub 5; urban fabric 4; wetlands and water 1</td></tr>
+    <tr><td>Distance to rivers</td><td>10 − (distance ÷ 3,410 m) × 9, so ground beside a river scores 10</td></tr>
+   </tbody></table>
+  </div><div class="thumbs">
+   <figure><img src="data/f_slope.png" alt="Slope score map"><figcaption>Slope</figcaption></figure>
+   <figure><img src="data/f_soil.png" alt="Soil score map"><figcaption>Soil</figcaption></figure>
+   <figure><img src="data/f_landuse.png" alt="Land use score map"><figcaption>Land use</figcaption></figure>
+   <figure><img src="data/f_rivers.png" alt="Distance to rivers score map"><figcaption>Rivers</figcaption></figure>
+  </div></div>
+
+  <div class="step"><div>
+   <h3>Combine the scores with weights</h3>
+   <div class="formula">Score = 2 × soil + 2 × slope + 1 × land use + 1 × rivers</div>
+   <p>Soil and slope count double because they control whether a hillside can hold together. The weighted sum runs from 6 (safest) to 60 (most susceptible).</p>
+  </div><div class="thumbs"><figure><img src="data/f_sum.png" alt="Weighted sum map"><figcaption>Weighted sum, 6–60</figcaption></figure></div></div>
+
+  <div class="step"><div>
+   <h3>Classify into five susceptibility classes</h3>
+   <table><thead><tr><th>Weighted sum</th><th>Class</th><th class="n">Island area</th></tr></thead><tbody id="cls"></tbody></table>
+  </div><div class="thumbs"><figure><img src="data/f_class.png" alt="Five-class susceptibility map"><figcaption>Susceptibility, 5 classes</figcaption></figure></div></div>
+
+  <div class="step"><div>
+   <h3>Overlay the buildings on the classes</h3>
+   <p style="margin-top:8px">The lesson ends by comparing the building layer with the susceptibility layer by eye, looking for buildings in orange and red zones. Here the comparison is counted: each footprint is sampled at its centre and at every corner, and takes the highest class it touches. Buildings in the <b>High</b> and <b>Very high</b> classes are the infrastructure at risk and the first places to inspect, drain or reinforce.</p>
+   <p class="note">The same results can be produced in ArcGIS Online (Tiled Imagery Layer, Detect Objects Using Deep Learning, the "Landslide Susceptibility Grenada" raster function template) or in ArcGIS Pro (Create Mosaic Dataset, Add Rasters, the same tool and template, Export Raster at 5 m).</p>
+  </div><div id="bars2" class="bars"></div></div>
+ </div>
+</div></section>
+
+<footer class="band"><div class="wrap">Thanakrit Somrit · 6641005022 · Assignment 9</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const NAMES = ['Very low', 'Low', 'Moderate', 'High', 'Very high'];
+const COL = ['#1a9850', '#91cf60', '#fee08b', '#fc8d59', '#d73027'];
+const BREAKS = ['6 – 23', '23 – 30', '30 – 36', '36 – 43', '43 – 60'];
+const fmt = n => n.toLocaleString('en-US');
+Promise.all(['summary', 'extents', 'buildings'].map(n => fetch(`data/${n}.json`).then(r => r.json()))).then(([S, X, B]) => {
+  const hi = S.counts.High + S.counts['Very high'];
+  const hiArea = S.area_km2.High + S.area_km2['Very high'];
+  $('#kpis').innerHTML = [[fmt(S.n), 'buildings detected by deep learning'], [fmt(hi), `in High or Very high zones (${Math.round(hi / S.n * 100)}%)`], [fmt(S.counts['Very high']), 'in the Very high zone'], [hiArea.toFixed(0) + ' km²', 'of the island rated High or Very high']].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join('');
+  $('#nb').textContent = fmt(S.n);
+  const tot = Object.values(S.area_km2).reduce((a, b) => a + b, 0);
+  $('#leg').innerHTML = NAMES.map((n, i) => `<div><i style="background:${COL[i]}"></i><span>${n}</span><em>${fmt(S.counts[n])} bldgs</em></div>`).join('');
+  $('#cls').innerHTML = NAMES.map((n, i) => `<tr><td>${BREAKS[i]}</td><td><i style="display:inline-block;width:12px;height:12px;background:${COL[i]};margin-right:8px;vertical-align:-1px"></i>${n}</td><td class="n">${S.area_km2[n].toFixed(1)} km² (${Math.round(S.area_km2[n] / tot * 100)}%)</td></tr>`).join('');
+  const max = Math.max(...Object.values(S.counts));
+  const bars = NAMES.map((n, i) => `<div><span>${n}</span><s style="width:${S.counts[n] / max * 100}%;background:${COL[i]}"></s><b>${fmt(S.counts[n])} · ${Math.round(S.counts[n] / S.n * 100)}%</b></div>`).join('');
+  $('#bars').innerHTML = bars; $('#bars2').innerHTML = bars;
+
+  // map in UTM metres (CRS.Simple: lat = northing, lng = easting)
+  const ll = (x, y) => [y, x];
+  const bnd = e => [ll(e[0], e[1]), ll(e[2], e[3])];
+  const map = L.map('map', {crs: L.CRS.Simple, minZoom: -6, maxZoom: 3, zoomSnap: .25, attributionControl: false, preferCanvas: true, scrollWheelZoom: false});
+  map.on('click', () => map.scrollWheelZoom.enable()); map.on('mouseout', () => map.scrollWheelZoom.disable());
+  L.imageOverlay('data/hillshade.jpg', bnd(X.island)).addTo(map);
+  const air = L.imageOverlay('data/aerial.jpg', bnd(X.aerial));
+  const zones = L.imageOverlay('data/susceptibility.png', bnd(X.island), {opacity: .65, className: 'px'}).addTo(map);
+  const rend = L.canvas({padding: .3});
+  const polys = B.map(b => {
+    const pts = []; for (let k = 0; k < b.r.length; k += 2) pts.push(ll(b.r[k] + 638000, b.r[k + 1] + 1329000));
+    const p = L.polygon(pts, {renderer: rend, color: '#111', weight: 1, fillColor: b.c ? COL[b.c - 1] : '#999', fillOpacity: .95});
+    p.bindPopup(`<b>${b.c ? NAMES[b.c - 1] : 'Outside model'} susceptibility</b><br>Footprint ${fmt(b.a)} m²${b.s != null ? `<br>Ground slope ${b.s}°` : ''}${b.f != null ? `<br>Model confidence ${b.f}` : ''}`);
+    p.c = b.c; return p;
+  });
+  const layer = L.layerGroup(polys).addTo(map);
+  map.fitBounds(bnd(X.aerial));
+  L.control.scale({imperial: false, metric: true}).addTo(map);
+  // controls
+  const tog = (btn, on) => btn.setAttribute('aria-pressed', on);
+  $('#bZones').onclick = e => { const on = !map.hasLayer(zones); on ? zones.addTo(map) : map.removeLayer(zones); tog(e.currentTarget, on); };
+  $('#bAir').onclick = e => { const on = !map.hasLayer(air); if (on) { air.addTo(map); air.bringToBack(); map.eachLayer(l => l instanceof L.ImageOverlay && l !== air && l !== zones && l.bringToBack()); } else map.removeLayer(air); tog(e.currentTarget, on); };
+  let only = false;
+  $('#bHigh').onclick = e => { only = !only; tog(e.currentTarget, only); layer.clearLayers(); polys.filter(p => !only || p.c >= 4).forEach(p => layer.addLayer(p)); };
+  $('#op').oninput = e => { zones.setOpacity(e.target.value / 100); $('#opv').textContent = e.target.value + '%'; };
+  $('#zStudy').onclick = () => map.flyToBounds(bnd(X.aerial), {duration: .8});
+  $('#zIsland').onclick = () => map.flyToBounds(bnd(X.island), {duration: .8});
+}).catch(e => { $('#kpis').textContent = 'The map data could not be loaded.'; console.error(e); });
+}
+</script>
+</body>
+</html>

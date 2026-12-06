@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Natural Hazard Web Maps · Thanakrit Somrit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@1,600&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f1113;--ink:#f3efe7;--mute:#a7a29a;--line:#2a2d31;--acc:#e8643c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Source Sans 3",system-ui,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:56px 24px}
+.kick{color:var(--acc);font-weight:600;font-size:15px;letter-spacing:.02em}
+h1{font-family:Spectral,Georgia,serif;font-style:italic;font-weight:600;font-size:clamp(40px,7vw,76px);line-height:1;margin:10px 0 14px;text-wrap:balance}
+.dek{color:var(--mute);max-width:60ch;margin:0}
+ol{list-style:none;padding:0;margin:44px 0 0;border-top:1px solid var(--line)}
+li{border-bottom:1px solid var(--line)}
+a{color:inherit;text-decoration:none;display:grid;grid-template-columns:90px 1fr auto;gap:18px;align-items:baseline;padding:22px 4px}
+a:hover h2,a:focus-visible h2{color:var(--acc)}
+a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.n{font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums}
+h2{font-family:Spectral,Georgia,serif;font-style:italic;font-weight:600;font-size:clamp(24px,3.4vw,34px);line-height:1.1;margin:0;transition:color .15s}
+p.d{color:var(--mute);margin:6px 0 0;font-size:16px}
+.go{color:var(--mute);font-size:22px}
+footer{color:var(--mute);font-size:14px;margin-top:40px}
+@media (max-width:600px){a{grid-template-columns:1fr;gap:4px}.go{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="kick">2205479 Geoinformatics for Natural Hazard Management</div>
+ <h1>Natural hazard web maps</h1>
+ <p class="dek">Four interactive maps for the course assignments: drought, earthquakes, landslides and weather.</p>
+ <ol>
+  <li><a href="as3-lake-shrinkage/"><span class="n">AS3</span><div><h2>Shrinking lakes</h2><p class="d">Drought story told on a 3D globe: Great Salt Lake, Lake Mead, Lake Poopó and Lake Urmia.</p></div><span class="go" aria-hidden="true">→</span></a></li>
+  <li><a href="as8a-christchurch-earthquakes/"><span class="n">AS8A</span><div><h2>Beneath Christchurch</h2><p class="d">The 2010–2011 Canterbury earthquakes shown underground in 3D.</p></div><span class="go" aria-hidden="true">→</span></a></li>
+  <li><a href="as9-grenada-landslides/"><span class="n">AS9</span><div><h2>Grenada landslide risk</h2><p class="d">Landslide susceptibility map and the buildings standing on high-risk ground.</p></div><span class="go" aria-hidden="true">→</span></a></li>
+  <li><a href="as10-china-weather/"><span class="n">AS10</span><div><h2>China in degrees</h2><p class="d">Weather station reports interpolated into a temperature surface over China.</p></div><span class="go" aria-hidden="true">→</span></a></li>
+ </ol>
+ <footer>Thanakrit Somrit · 6641005022</footer>
+</div>
+</body>
+</html>

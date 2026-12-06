@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Lakes Are Leaving</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,500&family=Public+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sober, reported, a little elegiac - a field atlas of disappearing water.
+   IDEA: paired survey plates - the same May view seven years apart, wiped open by hand.
+   PICTURE: full-bleed satellite plates with a swipe line; a 180-year lake-level trace.
+   COLOUR and TYPE: brine teal ground, salt-crust white, the pink of Great Salt Lake's north arm as accent; Newsreader + Public Sans.
+   LAYOUT: deep hero plate, then one chapter per lake (text beside plate, stacked on phones), chart, method. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#eef1ef,#0b1718);--ink:light-dark(#122423,#e6ecea);--mute:light-dark(#4c605e,#9db1ae);
+ --panel:light-dark(#ffffff,#122426);--line:light-dark(#cfd8d5,#24393a);
+ --teal:#0f3b3b;--salt:#f4f5f1;--pink:light-dark(#c2365e,#ff7f9f);--lake:light-dark(#1f6f6b,#58b8ad)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Newsreader,Georgia,serif;font-weight:500;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(40px,6.4vw,76px);font-style:italic}
+h2{font-size:clamp(32px,4vw,48px)}
+p{margin:0 0 1em;max-width:66ch}
+a{color:inherit}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.scroll{overflow-x:auto}.scroll a{flex:none}html{scroll-padding-top:72px;scroll-behavior:smooth}
+/* hero */
+.hero{background:var(--teal);color:var(--salt);padding-bottom:clamp(24px,3vw,48px)}
+.hero .lede{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero p{color:#d8e8e4;font-size:17px}
+.kick{font-size:14px;color:#ffb3c6;margin-bottom:14px;font-weight:600}
+.big{display:flex;gap:28px;flex-wrap:wrap;margin-top:22px}
+.big b{display:block;font:500 clamp(36px,4.4vw,52px)/1 Newsreader,Georgia,serif;color:#fff}
+.big span{font-size:13.5px;color:#bfd8d3}
+nav.toc{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav.toc .wrap{display:flex;gap:6px;padding:8px max(5vw,16px);flex-wrap:nowrap}
+nav.toc a{text-decoration:none;padding:10px 14px;border-radius:999px;font-size:14.5px;font-weight:600;color:var(--mute);white-space:nowrap}
+nav.toc a:hover,nav.toc a:focus-visible{background:var(--panel);color:var(--ink)}
+@media(max-width:900px){nav.toc{position:static}}
+/* swipe plates */
+.swipe{position:relative;overflow:hidden;border-radius:6px;background:#0d2222;touch-action:pan-y;user-select:none;box-shadow:0 18px 40px -24px #000a}
+.swipe img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.swipe .top{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--p,50%)) 0 0)}
+.swipe .bar{position:absolute;top:0;bottom:0;left:var(--p,50%);width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 0 1px #0005}
+.swipe .knob{position:absolute;top:50%;left:var(--p,50%);width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:#fff;color:#0f3b3b;display:grid;place-items:center;font-weight:700;box-shadow:0 4px 14px #0007}
+.swipe input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+.swipe:has(input:focus-visible) .knob{outline:3px solid var(--pink);outline-offset:3px}
+.tag{position:absolute;top:12px;padding:8px 12px;border-radius:4px;font-size:13.5px;font-weight:600;background:#0b1718d9;color:#fff;white-space:nowrap}
+.tag.l{left:12px}.tag.r{right:12px}
+.cap{font-size:13.5px;color:var(--mute);margin-top:10px}
+.hero .cap{color:#b3cfca}
+/* chapters */
+.ch{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.25fr);gap:clamp(22px,4vw,60px);align-items:start}
+.ch.flip .txt{order:2}
+.ch .txt{position:sticky;top:84px}
+.where{font-size:14px;color:var(--pink);font-weight:600;margin-bottom:10px}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:6px;overflow:hidden;margin:18px 0}
+.facts div{background:var(--panel);padding:12px 14px}
+.facts b{display:block;font:500 24px/1.1 Newsreader,Georgia,serif;white-space:nowrap}
+.facts span{font-size:13.5px;color:var(--mute)}
+section+section{border-top:1px solid var(--line)}
+/* chart */
+.chart{min-height:380px;background:var(--panel);border:1px solid var(--line);border-radius:6px}
+.chart text{font:13px "Public Sans",sans-serif;fill:var(--mute)}
+.chart .lab{fill:var(--ink);font-weight:600}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px)}
+.method li{margin-bottom:.6em;max-width:70ch}
+footer{background:var(--teal);color:#c4d9d5;font-size:14px}
+footer b{color:#fff;font-weight:600}
+@media(max-width:900px){.hero .lede,.ch,.two{grid-template-columns:minmax(0,1fr)}.ch.flip .txt{order:0}.ch .txt{position:static}}
+@media(max-width:600px){.big{gap:18px}.facts b{font-size:21px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.swipe .top,.swipe .bar,.swipe .knob{transition:none!important}}
+.intro .swipe .top,.intro .swipe .bar,.intro .swipe .knob{transition:clip-path 1.4s ease,left 1.4s ease}
+</style>
+</head>
+<body>
+
+<header class="hero band">
+ <div class="wrap lede">
+  <div>
+   <div class="kick">Drought and shrinking lakes, seen from orbit</div>
+   <h1>The Lakes Are Leaving</h1>
+   <p style="margin-top:18px">Hotter summers, thinner snowpacks and thirsty farms are pulling water out of the world's closed-basin lakes faster than rivers can put it back. Drag the line on each picture to compare the same place in <b>May 2019</b> and <b>May 2026</b>.</p>
+   <div class="big">
+    <div><b>7.0 m</b><span>Great Salt Lake's fall, 1986 peak<br>to the 2022 record low</span></div>
+    <div><b>10%</b><span>of Lake Urmia's original<br>size remains</span></div>
+   </div>
+  </div>
+  <figure style="margin:0">
+   <div class="swipe intro" data-a="img/great_salt_lake_2019.jpg" data-b="img/great_salt_lake_2026.jpg" data-r="1835/2128" style="max-height:78vh"></div>
+   <figcaption class="cap">Great Salt Lake, Utah. Left of the line: May 2019. Right: May 2026.</figcaption>
+  </figure>
+ </div>
+</header>
+
+<nav class="toc" aria-label="Sections"><div class="wrap scroll">
+ <a href="#great-salt-lake">Great Salt Lake</a><a href="#level">180 years of level</a><a href="#poopo">Lake Poopó</a><a href="#urmia">Lake Urmia</a><a href="#mead">Lake Mead</a><a href="#method">How this was made</a>
+</div></nav>
+
+<main>
+<section class="band" id="great-salt-lake"><div class="wrap ch">
+ <div class="txt">
+  <div class="where">Utah, United States · 41.1° N, 112.6° W</div>
+  <h2>Great Salt Lake</h2>
+  <p style="margin-top:16px">The largest saltwater lake in the Western Hemisphere has no outlet: it lives on what the Bear, Weber and Jordan rivers deliver and loses it to the desert sky. It has been declining since the 1980s as upstream use grew and drought years stacked up.</p>
+  <p>In May 2019 the northern arm still held deep water. By May 2026 a broad white rim of salt flats and mud had opened around the shore, the shallow eastern bays had largely drained, and the railway causeway divided a brine-brown northern arm from a greener southern one.</p>
+  <div class="facts">
+   <div><b>1,278.5 m</b><span>level, May 2019</span></div>
+   <div><b>1,277.7 m</b><span>level, May 2026</span></div>
+   <div><b>1,276.7 m</b><span>record low, Nov 2022</span></div>
+   <div><b>1,283.7 m</b><span>1986 peak</span></div>
+  </div>
+  <p>The lake supports brine shrimp and brine flies that millions of migrating birds feed on. As the bed is exposed, wind lifts dust carrying copper, arsenic and other metals toward the Wasatch Front, where it may worsen respiratory disease.</p>
+ </div>
+ <figure style="margin:0">
+  <div class="swipe" data-a="img/great_salt_lake_2019.jpg" data-b="img/great_salt_lake_2026.jpg" data-r="1835/2128"></div>
+  <figcaption class="cap">Levels: USGS gauge 10010000, Saltair Boat Harbor (south arm), converted from feet NGVD29.</figcaption>
+ </figure>
+</div></section>
+
+<section class="band" id="level"><div class="wrap">
+ <h2>180 years of one lake's breathing</h2>
+ <p style="margin-top:14px">Annual mean water level at Saltair, 1847 to 2026. The lake rises in wet decades and falls in dry ones, but the floor keeps getting lower: 2022 set a new record low, and 2026 is running close to it.</p>
+ <div class="fig chart" id="gsl"><svg role="img" aria-label="Line chart of Great Salt Lake annual mean level 1847 to 2026, peaking at 1283.3 m in 1986 and falling to 1277.1 m in 2022"></svg></div>
+ <div class="cap">Annual mean of daily values (metres above sea level). Values before 1903 are sparse historic estimates. Source: USGS National Water Information System, site 10010000, retrieved 4 December 2026.</div>
+</div></section>
+
+<section class="band" id="poopo"><div class="wrap ch flip">
+ <div class="txt">
+  <div class="where">Oruro, Bolivia · 18.8° S, 67.1° W</div>
+  <h2>Lake Poopó</h2>
+  <p style="margin-top:16px">Bolivia's second-largest lake sits on the Altiplano more than 3,600 metres (12,000 feet) above sea level, and averages only about 3 metres (10 feet) deep. A lake that shallow, that high and that sunny has nowhere to hide: evaporation is said to have tripled since the 1990s as temperatures climbed.</p>
+  <p>Shrinking Andean glaciers, drought and upstream diversion of the Desaguadero River have left a lake that came and went into one that is mostly gone. In 2019 open water still filled the northern basin; in 2026 the imagery shows salt pans, mudflats and a few green pools.</p>
+  <div class="facts">
+   <div><b>3,686 m</b><span>altitude of the lake bed</span></div>
+   <div><b>~3 m</b><span>average depth when full</span></div>
+  </div>
+  <p>The loss ended a fishing economy: the Uru communities who lived from the lake for centuries have had to leave or turn to other work.</p>
+ </div>
+ <figure style="margin:0">
+  <div class="swipe" data-a="img/poopo_2019.jpg" data-b="img/poopo_2026.jpg" data-r="1922/2891" style="max-height:86vh"></div>
+  <figcaption class="cap">Patchwork edges are where the imagery mosaic joins scenes taken on different days.</figcaption>
+ </figure>
+</div></section>
+
+<section class="band" id="urmia"><div class="wrap ch">
+ <div class="txt">
+  <div class="where">West and East Azerbaijan, Iran · 37.7° N, 45.4° E</div>
+  <h2>Lake Urmia</h2>
+  <p style="margin-top:16px">Once one of the largest saltwater lakes on Earth, Urmia has receded to about ten percent of its original size. Climate change and drought play their part, but so do dozens of dams on the rivers that feed it, water diversions and heavy groundwater pumping for irrigation.</p>
+  <p>The swipe shows the change in seven Mays. The deep blue-black of 2019 has become a pale, milky basin edged with white salt; the islands of the southern basin are ringed by salt, and the shoreline has pulled back on every side.</p>
+  <div class="facts">
+   <div><b>~10%</b><span>of original size remains</span></div>
+   <div><b>200+</b><span>bird and other species in its wetlands</span></div>
+  </div>
+  <p>The lake matters to tourism and the regional economy, and its marshes are a stopover for flamingos and pelicans. Like Great Salt Lake, a drying bed means salt storms blowing over farmland and towns.</p>
+ </div>
+ <figure style="margin:0">
+  <div class="swipe" data-a="img/urmia_2019.jpg" data-b="img/urmia_2026.jpg" data-r="1515/2392" style="max-height:86vh"></div>
+  <figcaption class="cap">The dark spine across the middle is the Shahid Kalantari causeway and bridge.</figcaption>
+ </figure>
+</div></section>
+
+<section class="band" id="mead"><div class="wrap ch flip">
+ <div class="txt">
+  <div class="where">Nevada and Arizona, United States · 36.2° N, 114.5° W</div>
+  <h2>Lake Mead</h2>
+  <p style="margin-top:16px">Not every lake is natural. Lake Mead is the reservoir behind Hoover Dam on the Colorado River, the largest in the United States by capacity. More than two decades of drought in the Colorado basin drew it down to a record low in the summer of 2022.</p>
+  <p>Here the change is quieter at this scale: look at the arms and coves, where pale "bathtub ring" rock now sits above the waterline and narrow inlets have dried. A reservoir can refill in a wet year, but the long-term trend in the basin is down.</p>
+ </div>
+ <figure style="margin:0">
+  <div class="swipe" data-a="img/mead_2019.jpg" data-b="img/mead_2026.jpg" data-r="2000/1674"></div>
+  <figcaption class="cap">Boulder Basin and Hoover Dam at lower left; the Overton Arm runs north.</figcaption>
+ </figure>
+</div></section>
+
+<section class="band" id="method"><div class="wrap two">
+ <div>
+  <h2>How this was made</h2>
+  <p style="margin-top:16px">This story follows the Learn ArcGIS lesson <a href="https://learn.arcgis.com/en/projects/reveal-lake-shrinkage-due-to-severe-drought/">Reveal lake shrinkage due to severe drought</a>, rebuilt without ArcGIS software. Instead of opening the Wayback app and Map Viewer, a short Python script requested the World Imagery Wayback map tiles directly and stitched them into the images above; the swipe is plain HTML.</p>
+  <p>Why compare May with May? Lake levels swing with the seasons: cold months bring snowmelt and less evaporation, warm months the reverse. Comparing the same month in different years removes that swing and leaves the multi-year loss.</p>
+ </div>
+ <ul class="method">
+  <li><b>Imagery:</b> Esri World Imagery Wayback releases of 15 May 2019 (release 9598) and 28 May 2026 (release 10842). Each release is a mosaic, so a picture labelled 2019 may include scenes captured somewhat earlier. Credits: Esri, Maxar/Vantor, Earthstar Geographics, CNES/Airbus DS, USDA FSA, USGS, Aerogrid, IGN, IGP and the GIS User Community.</li>
+  <li><b>Lake level:</b> USGS NWIS daily values, site 10010000 (Great Salt Lake at Saltair Boat Harbor), parameter 62614, feet NGVD29 × 0.3048 = metres.</li>
+  <li><b>Background:</b> the lesson text and the sources it cites, including Science News on the shrinking Great Salt Lake.</li>
+  <li><b>Tools:</b> Python (requests, Pillow), HTML, CSS and JavaScript. No ArcGIS StoryMaps or ArcGIS Pro.</li>
+ </ul>
+</div></section>
+</main>
+
+<footer class="band"><div class="wrap"><b>The Lakes Are Leaving</b> · Story map by Thanakrit Somrit · 6641005022 · Natural Hazards</div></footer>
+
+<script>
+{
+const GSL = [[1847,1280.1],[1848,1280.28],[1849,1280.31],[1850,1280.33],[1851,1280.56],[1852,1280.89],[1853,1281.38],[1854,1281.28],[1855,1281.33],[1856,1281.29],[1857,1281.07],[1858,1280.8],[1859,1280.48],[1860,1280.31],[1861,1280.24],[1862,1280.88],[1863,1280.89],[1864,1281.38],[1865,1281.71],[1866,1282.19],[1867,1282.61],[1868,1283.1],[1869,1283.35],[1870,1283.19],[1871,1283.19],[1872,1283.51],[1873,1283.53],[1874,1283.36],[1875,1282.96],[1876,1283.15],[1877,1283.16],[1878,1282.85],[1879,1282.21],[1880,1281.92],[1881,1281.86],[1882,1281.77],[1883,1281.5],[1884,1281.64],[1885,1282.13],[1886,1282.31],[1887,1282.16],[1888,1281.76],[1889,1281.27],[1890,1281.12],[1891,1281.03],[1892,1280.84],[1893,1280.81],[1894,1280.8],[1895,1280.6],[1896,1280.49],[1897,1280.55],[1898,1280.46],[1899,1280.32],[1900,1280.24],[1901,1279.92],[1902,1279.32],[1903,1279.22],[1904,1279.34],[1905,1279.19],[1906,1279.29],[1907,1279.97],[1908,1280.29],[1909,1280.7],[1910,1281.05],[1911,1280.9],[1912,1280.81],[1913,1280.86],[1914,1281.0],[1915,1280.9],[1916,1280.76],[1917,1280.92],[1918,1281.01],[1919,1280.71],[1920,1280.55],[1921,1280.84],[1922,1281.18],[1923,1281.41],[1924,1281.41],[1925,1281.3],[1926,1281.2],[1927,1280.97],[1928,1280.7],[1929,1280.5],[1930,1280.32],[1931,1279.98],[1932,1279.71],[1933,1279.51],[1934,1279.0],[1935,1278.66],[1936,1278.6],[1937,1278.78],[1938,1278.82],[1939,1278.8],[1940,1278.55],[1941,1278.57],[1942,1278.78],[1943,1278.77],[1944,1278.8],[1945,1278.83],[1946,1279.01],[1947,1279.15],[1948,1279.23],[1949,1279.33],[1950,1279.54],[1951,1279.83],[1952,1280.12],[1953,1280.1],[1954,1279.69],[1955,1279.34],[1956,1279.23],[1957,1279.11],[1958,1279.05],[1959,1278.74],[1960,1278.37],[1961,1277.96],[1962,1277.95],[1963,1277.76],[1964,1277.95],[1965,1278.27],[1966,1278.47],[1967,1278.37],[1968,1278.58],[1969,1278.94],[1970,1278.88],[1971,1279.29],[1972,1279.74],[1973,1280.03],[1974,1280.2],[1975,1280.3],[1976,1280.5],[1977,1280.13],[1978,1279.92],[1979,1279.76],[1980,1279.93],[1981,1279.95],[1982,1280.16],[1983,1281.31],[1984,1282.52],[1985,1282.87],[1986,1283.34],[1987,1283.31],[1988,1282.54],[1989,1281.38],[1990,1281.04],[1991,1280.59],[1992,1280.17],[1993,1280.14],[1994,1279.85],[1995,1279.86],[1996,1279.95],[1997,1280.27],[1998,1280.8],[1999,1281.08],[2000,1280.83],[2001,1280.26],[2002,1279.72],[2003,1279.13],[2004,1278.69],[2005,1278.93],[2006,1279.22],[2007,1279.05],[2008,1278.66],[2009,1278.63],[2010,1278.54],[2011,1279.25],[2012,1279.39],[2013,1278.83],[2014,1278.41],[2015,1278.16],[2016,1278.08],[2017,1278.33],[2018,1278.19],[2019,1278.23],[2020,1278.2],[2021,1277.62],[2022,1277.13],[2023,1277.75],[2024,1278.16],[2025,1277.82],[2026,1277.46]];
+// swipe plates
+for (const s of document.querySelectorAll('.swipe')) {
+  s.style.aspectRatio = s.dataset.r.replace('/', ' / ');
+  s.innerHTML = `<img src="${s.dataset.b}" alt="" loading="lazy"><div class="top"><img src="${s.dataset.a}" alt="" loading="lazy"></div>
+   <span class="tag l">May 2019</span><span class="tag r">May 2026</span><div class="bar"></div><div class="knob" aria-hidden="true">⟷</div>
+   <input type="range" min="0" max="100" step="0.5" value="50" aria-label="Swipe between May 2019 and May 2026">`;
+  const r = s.querySelector('input');
+  const set = v => s.style.setProperty('--p', v + '%');
+  r.addEventListener('input', () => { s.classList.remove('intro'); set(r.value); });
+  set(50);
+}
+// opening gesture on the hero plate
+const hero = document.querySelector('.swipe.intro');
+if (hero && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  hero.style.setProperty('--p', '92%');
+  setTimeout(() => hero.style.setProperty('--p', '18%'), 700);
+  setTimeout(() => { hero.style.setProperty('--p', '50%'); }, 2400);
+  setTimeout(() => hero.classList.remove('intro'), 4000);
+}
+// lake level chart
+const s = document.querySelector('#gsl svg');
+const draw = () => {
+  const W = s.clientWidth, H = s.clientHeight, sm = W < 520;
+  const m = {l: sm ? 44 : 58, r: 16, t: 24, b: 34};
+  const y0 = 1276, y1 = 1284.5, x0 = 1845, x1 = 2027;
+  const X = v => m.l + (v - x0) / (x1 - x0) * (W - m.l - m.r);
+  const Y = v => m.t + (y1 - v) / (y1 - y0) * (H - m.t - m.b);
+  let g = '';
+  for (let v = 1276; v <= 1284; v += 2) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${v.toLocaleString()}${sm ? '' : ' m'}</text>`;
+  for (let v = 1850; v <= 2025; v += sm ? 50 : 25) g += `<text x="${X(v)}" y="${H - 10}" text-anchor="middle">${v}</text>`;
+  g += `<rect x="${X(2019)}" y="${m.t}" width="${X(2026.5) - X(2019)}" height="${H - m.t - m.b}" fill="var(--pink)" opacity=".12"/>`;
+  const pts = GSL.map(d => `${X(d[0]).toFixed(1)},${Y(d[1]).toFixed(1)}`).join(' ');
+  g += `<polygon points="${X(GSL[0][0])},${Y(y0)} ${pts} ${X(GSL.at(-1)[0])},${Y(y0)}" fill="var(--lake)" opacity=".18"/>`;
+  g += `<polyline points="${pts}" fill="none" stroke="var(--lake)" stroke-width="2" stroke-linejoin="round"/>`;
+  const pk = GSL.find(d => d[0] === 1986), lo = GSL.find(d => d[0] === 2022), now = GSL.at(-1);
+  const dot = (d, t, dx, dy, a) => `<circle cx="${X(d[0])}" cy="${Y(d[1])}" r="4.5" fill="var(--pink)" stroke="var(--panel)" stroke-width="2"/><text class="lab" x="${X(d[0]) + dx}" y="${Y(d[1]) + dy}" text-anchor="${a}">${t}</text>`;
+  g += dot(pk, `1986 peak · ${pk[1].toFixed(1)} m`, -10, -4, 'end');
+  g += dot(lo, `2022 · ${lo[1].toFixed(1)} m`, -10, 18, 'end');
+  if (!sm) g += `<text class="lab" x="${X(2019) - 6}" y="${m.t + 14}" text-anchor="end">2019–2026 images</text>`;
+  s.innerHTML = g;
+};
+const ro = new ResizeObserver(draw); ro.observe(s);
+}
+</script>
+</body>
+</html>

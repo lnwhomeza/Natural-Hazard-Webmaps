@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>China in Degrees</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a newspaper weather desk - plain, exact, a little proud of its map.
+   IDEA: the weather page of a broadsheet: one big analysed map, the numbers beside it, the tables below.
+   PICTURE: an interpolated surface of one METAR snapshot over East Asia, China at full strength, isolines, station dots you can hover.
+   COLOUR and TYPE: newsprint white / night ink, the thermal ramp itself is the colour; Libre Franklin throughout.
+   LAYOUT: headline and four key figures, map with variable switch, then coldest/warmest tables, then load-your-own and method. */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#101215);--ink:light-dark(#16181b,#ecebe7);--mute:light-dark(#5b5f66,#a3a7ae);--line:light-dark(#dcdad3,#2a2e34);--panel:light-dark(#ffffff,#171a1e);--hi:#d9480f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-weight:800;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(36px,5vw,52px);letter-spacing:-.01em}
+h2{font-size:24px}
+p{margin:0 0 .9em;max-width:70ch}
+a{color:inherit}
+.band{padding:clamp(22px,3.4vw,48px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.dek{color:var(--mute);font-size:17px;margin-top:10px}
+.stamp{font-weight:600;color:var(--hi);font-size:15px;margin-bottom:10px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);margin-top:22px}
+.kpis div{padding:12px 14px 12px 0}
+.kpis b{display:block;font-size:clamp(26px,3vw,36px);font-weight:800;white-space:nowrap}
+.kpis span{font-size:14px;color:var(--mute)}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:18px 0 10px}
+.tabs{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex-wrap:wrap}
+.tabs button,.bar>button{font:600 15px "Libre Franklin",sans-serif;background:var(--panel);color:var(--ink);border:0;border-right:1px solid var(--line);min-height:44px;padding:8px 16px;cursor:pointer}
+.tabs button:last-child{border-right:0}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.bar>button{border:1px solid var(--line);border-radius:6px}
+button:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+label.chk{display:flex;gap:8px;align-items:center;font-size:15px;min-height:44px;cursor:pointer}
+label.chk input{width:18px;height:18px;accent-color:var(--hi)}
+.map{position:relative;border:1px solid var(--line);background:light-dark(#eef1f4,#0b0d10)}
+.map canvas{display:block;width:100%}
+#tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:14px;box-shadow:0 8px 24px -12px #0006;display:none;max-width:300px}
+#tip b{font-size:18px}
+#tip code{display:block;font-size:12.5px;color:var(--mute);margin-top:6px;overflow-wrap:anywhere}
+.legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:14px;color:var(--mute)}
+.legend .ramp{flex:1 1 280px;max-width:520px}
+.legend .ramp i{display:block;height:12px;border-radius:2px}
+.legend .ramp div{display:flex;justify-content:space-between;font-size:13px;margin-top:3px;font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px)}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:10px}
+th{text-align:left;font-size:13.5px;color:var(--mute);font-weight:600;border-bottom:2px solid var(--ink);padding:6px 8px 6px 0}
+td{border-bottom:1px solid var(--line);padding:8px 8px 8px 0;font-variant-numeric:tabular-nums}
+td.n,th.n{text-align:right;white-space:nowrap}
+.sw{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:8px}
+.note{font-size:14px;color:var(--mute)}
+footer{border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+@media(max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+ <div class="stamp" id="stamp">NOAA METAR snapshot</div>
+ <h1>China in Degrees</h1>
+ <p class="dek">One moment of weather, read from airport stations across Asia and blended into a continuous surface. Inside China's border the surface is drawn at full strength with isolines; neighbouring countries are shown faintly for context. Hover a station for its full report.</p>
+ <div class="kpis" id="kpis"></div>
+</div></header>
+
+<main class="band" style="padding-top:0"><div class="wrap">
+ <div class="bar">
+  <div class="tabs" role="group" aria-label="Weather variable">
+   <button data-v="t" aria-pressed="true">Temperature</button><button data-v="dp" aria-pressed="false">Dew point</button><button data-v="ws" aria-pressed="false">Wind</button><button data-v="p" aria-pressed="false">Pressure</button>
+  </div>
+  <button id="unit" aria-label="Switch temperature unit">Show °F</button>
+  <label class="chk"><input type="checkbox" id="dots" checked> Stations</label>
+ </div>
+ <div class="map" id="map"><canvas id="cv" aria-label="Interpolated weather map of China and neighbouring countries" role="img"></canvas><div id="tip"></div></div>
+ <div class="legend" id="legend"></div>
+ <p class="note" id="mnote" style="margin-top:8px"></p>
+</div></main>
+
+<section class="band" style="padding-top:0"><div class="wrap two">
+ <div><h2>Coldest in China</h2><table><thead><tr><th>Station</th><th class="n">Temp</th><th class="n">Elevation</th></tr></thead><tbody id="cold"></tbody></table></div>
+ <div><h2>Warmest in China</h2><table><thead><tr><th>Station</th><th class="n">Temp</th><th class="n">Elevation</th></tr></thead><tbody id="warm"></tbody></table></div>
+</div></section>
+
+<footer class="band"><div class="wrap">Thanakrit Somrit · 6641005022 · Assignment 10: Real-time weather map</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const LON0 = 66, LON1 = 146, LAT0 = 8, LAT1 = 56, KX = Math.cos(32 * Math.PI / 180);
+const AW = (LON1 - LON0) * KX, AH = LAT1 - LAT0;
+const ramp = stops => t => { t = Math.max(0, Math.min(1, t)); for (let i = 1; i < stops.length; i++) if (t <= stops[i][0]) { const [a, ca] = stops[i - 1], [b, cb] = stops[i]; return d3.interpolateRgb(ca, cb)((t - a) / (b - a)); } return stops.at(-1)[1]; };
+const VARS = {
+  t:  {name: 'Air temperature at 2 m', lo: -30, hi: 40, step: 5, temp: true, col: ramp([[0, '#1b0c41'], [.18, '#2c3fbf'], [.32, '#1fa2d6'], [.45, '#5fe0c2'], [.55, '#e9f27a'], [.68, '#ffb42e'], [.82, '#ff5a1f'], [1, '#b3001b']])},
+  dp: {name: 'Dew point (how much moisture the air holds)', lo: -40, hi: 30, step: 5, temp: true, col: ramp([[0, '#7a4a12'], [.35, '#d9b06a'], [.55, '#f3efd8'], [.75, '#5dbb8e'], [1, '#0b5d4b']])},
+  ws: {name: 'Wind speed', lo: 0, hi: 30, step: 5, unit: ' kt', col: ramp([[0, '#f2f6fa'], [.3, '#9cc8e8'], [.6, '#3d7fc4'], [1, '#1a2a6c']])},
+  p:  {name: 'Sea-level pressure', lo: 996, hi: 1040, step: 4, unit: ' hPa', col: ramp([[0, '#4b2a8a'], [.35, '#a99bd6'], [.5, '#f4f1ea'], [.7, '#f2b36b'], [1, '#a4380f']])},
+};
+let V = 't', F = false, DATA = null, CN = null;
+const fmt = (v, k = V) => v == null ? '–' : VARS[k].temp ? (F ? Math.round(v * 9 / 5 + 32) + ' °F' : Math.round(v) + ' °C') : Math.round(v) + VARS[k].unit;
+const cv = $('#cv'), ctx = cv.getContext('2d');
+let W = 0, H = 0, S = 1, rendered = null;
+const px = (lo, la) => [(lo - LON0) * KX * S, (LAT1 - la) * S];
+
+const ringsPath = (rings, c) => { c.beginPath(); for (const r of rings) r.forEach(([lo, la], i) => { const [x, y] = px(lo, la); i ? c.lineTo(x, y) : c.moveTo(x, y); }); };
+const inRings = (rings, lo, la) => { let ins = false; for (const r of rings) for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > la) !== (yj > la) && lo < (xj - xi) * (la - yi) / (yj - yi) + xi) ins = !ins; } return ins; };
+
+// grid + masks (rebuilt on resize)
+const GW = 400, GH = Math.round(GW * AH / AW);
+let land = null, china = null;
+const buildMasks = () => {
+  const oc = document.createElement('canvas'); oc.width = GW; oc.height = GH; const c = oc.getContext('2d');
+  const s0 = S; S = GW / AW;
+  c.fillStyle = '#f00'; for (const k of CN.all) { ringsPath(k.r, c); c.fill('evenodd'); }
+  const a = c.getImageData(0, 0, GW, GH).data; land = new Uint8Array(GW * GH); for (let i = 0; i < land.length; i++) land[i] = a[i * 4 + 3] > 100;
+  c.clearRect(0, 0, GW, GH); ringsPath(CN.china.r, c); c.fill('evenodd');
+  const b = c.getImageData(0, 0, GW, GH).data; china = new Uint8Array(GW * GH); for (let i = 0; i < china.length; i++) china[i] = b[i * 4 + 3] > 100;
+  S = s0;
+};
+const surface = key => {
+  const st = DATA.stations.filter(s => s[key] != null);
+  const sx = st.map(s => (s.lo - LON0) * KX), sy = st.map(s => LAT1 - s.la), sv = st.map(s => s[key]);
+  const val = new Float32Array(GW * GH), near = new Float32Array(GW * GH), k = 10, bd = new Float64Array(k), bi = new Int32Array(k);
+  for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
+    const x = (i + .5) / GW * AW, y = (j + .5) / GH * AH; bd.fill(1e9);
+    for (let s = 0; s < sx.length; s++) { const d = (sx[s] - x) ** 2 + (sy[s] - y) ** 2; if (d < bd[k - 1]) { let m = k - 1; while (m > 0 && bd[m - 1] > d) { bd[m] = bd[m - 1]; bi[m] = bi[m - 1]; m--; } bd[m] = d; bi[m] = s; } }
+    let ws = 0, vs = 0; for (let m = 0; m < k; m++) { const w = 1 / Math.max(bd[m], 1e-4); ws += w; vs += w * sv[bi[m]]; }
+    val[j * GW + i] = vs / ws; near[j * GW + i] = Math.sqrt(bd[0]);
+  }
+  // light smoothing (3x3 box, twice)
+  for (let pass = 0; pass < 2; pass++) { const o = val.slice(); for (let j = 1; j < GH - 1; j++) for (let i = 1; i < GW - 1; i++) { let s = 0; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) s += o[(j + dj) * GW + i + di]; val[j * GW + i] = s / 9; } }
+  return {val, near};
+};
+const cache = {};
+const draw = () => {
+  if (!DATA) return;
+  const vr = VARS[V], G = cache[V] || (cache[V] = surface(V));
+  const img = new ImageData(GW, GH);
+  for (let n = 0; n < GW * GH; n++) {
+    const c = d3.rgb(vr.col((G.val[n] - vr.lo) / (vr.hi - vr.lo)));
+    const fade = Math.max(.4, Math.min(1, 1 - (G.near[n] - 6) / 6));
+    const a = (china[n] ? 1 : land[n] ? .32 : 0) * fade;
+    img.data.set([c.r, c.g, c.b, Math.round(a * 255)], n * 4);
+  }
+  const oc = document.createElement('canvas'); oc.width = GW; oc.height = GH; oc.getContext('2d').putImageData(img, 0, 0);
+  const dark = matchMedia('(prefers-color-scheme: dark)').matches && document.documentElement.dataset.theme !== 'light' || document.documentElement.dataset.theme === 'dark';
+  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = dark ? '#1a1d22' : '#dfe3e7'; for (const k of CN.all) { ringsPath(k.r, ctx); ctx.fill('evenodd'); }
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(oc, 0, 0, W, H);
+  // isolines inside China
+  const th = d3.range(vr.lo, vr.hi + .01, vr.step);
+  const cs = d3.contours().size([GW, GH]).thresholds(th)(Array.from(G.val));
+  ctx.save(); ringsPath(CN.china.r, ctx); ctx.clip('evenodd');
+  ctx.strokeStyle = 'rgba(10,12,16,.55)'; ctx.lineWidth = .8;
+  const sc = W / GW; for (const c of cs) { ctx.beginPath(); for (const poly of c.coordinates) for (const ring of poly) ring.forEach(([x, y], i) => i ? ctx.lineTo(x * sc, y * sc) : ctx.moveTo(x * sc, y * sc)); ctx.stroke(); }
+  ctx.restore();
+  // borders
+  ctx.strokeStyle = dark ? 'rgba(255,255,255,.28)' : 'rgba(20,22,26,.35)'; ctx.lineWidth = .6; for (const k of CN.all) { ringsPath(k.r, ctx); ctx.stroke(); }
+  ctx.strokeStyle = dark ? '#fff' : '#16181b'; ctx.lineWidth = 1.6; ringsPath(CN.china.r, ctx); ctx.stroke();
+  // stations / wind arrows
+  if ($('#dots').checked) for (const s of DATA.stations) {
+    const [x, y] = px(s.lo, s.la); if (x < 0 || y < 0 || x > W || y > H || s[V] == null) continue;
+    if (V === 'ws' && s.wd != null && s.ws > 0) { const a = (s.wd + 180) * Math.PI / 180, L = 5 + Math.min(s.ws, 30) * .6;
+      ctx.strokeStyle = dark ? '#fff' : '#16181b'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x, y); const ex = x + Math.sin(a) * L, ey = y - Math.cos(a) * L; ctx.lineTo(ex, ey);
+      ctx.lineTo(ex - Math.sin(a - .5) * 4, ey + Math.cos(a - .5) * 4); ctx.moveTo(ex, ey); ctx.lineTo(ex - Math.sin(a + .5) * 4, ey + Math.cos(a + .5) * 4); ctx.stroke(); }
+    ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 7); ctx.fillStyle = vr.col((s[V] - vr.lo) / (vr.hi - vr.lo)); ctx.fill(); ctx.lineWidth = .7; ctx.strokeStyle = '#111'; ctx.stroke();
+  }
+  // labels
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const lab = (t, lo, la, size, w = 800) => { const [x, y] = px(lo, la); ctx.font = `${w} ${size}px "Libre Franklin",sans-serif`; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.strokeText(t, x, y); ctx.fillStyle = '#16181b'; ctx.fillText(t, x, y); };
+  const z = Math.max(.75, Math.min(1.3, W / 1100));
+  lab('CHINA', 103, 35.5, 24 * z); for (const [t, lo, la] of [['MONGOLIA', 103, 46.5], ['INDIA', 79, 22], ['KAZAKHSTAN', 72, 48], ['JAPAN', 138.5, 36.8], ['RUSSIA', 120, 54]]) lab(t, lo, la, 12 * z, 600);
+  ctx.textAlign = 'left';
+  for (const [t, lo, la] of [['Beijing', 116.4, 39.9], ['Shanghai', 121.5, 31.2], ['Guangzhou', 113.3, 23.1], ['Chengdu', 104.1, 30.7], ['Urumqi', 87.6, 43.8], ['Lhasa', 91.1, 29.65], ['Harbin', 126.6, 45.8]]) {
+    const [x, y] = px(lo, la); ctx.beginPath(); ctx.arc(x, y, 3.2, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#16181b'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.font = `600 ${13 * z}px "Libre Franklin",sans-serif`; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.strokeText(t, x + 6, y - 7); ctx.fillStyle = '#16181b'; ctx.fillText(t, x + 6, y - 7);
+  }
+  legend();
+};
+const legend = () => {
+  const vr = VARS[V], ticks = d3.range(vr.lo, vr.hi + .01, (vr.hi - vr.lo) / 7);
+  const g = `linear-gradient(90deg,${d3.range(0, 1.001, .1).map(t => vr.col(t) + ' ' + t * 100 + '%').join(',')})`;
+  $('#legend').innerHTML = `<span>${esc(vr.name)}</span><div class="ramp"><i style="background:${g}"></i><div>${ticks.map(v => `<span>${esc(fmt(v))}</span>`).join('')}</div></div>`;
+  const n = DATA.stations.filter(s => s[V] != null).length;
+  $('#mnote').textContent = `${n} stations report ${vr.name.toLowerCase()}. Isolines every ${vr.temp && F ? (vr.step * 9 / 5) + ' °F' : vr.step + (vr.temp ? ' °C' : vr.unit)} inside China.`;
+};
+const summarise = () => {
+  const inC = DATA.stations.filter(s => s.cn); const t = inC.map(s => s.t);
+  const cold = [...inC].sort((a, b) => a.t - b.t), mean = t.reduce((a, b) => a + b, 0) / t.length;
+  $('#kpis').innerHTML = [[inC.length, 'stations inside China'], [fmt(cold[0].t, 't'), `coldest · ${esc(cold[0].id)}`], [fmt(cold.at(-1).t, 't'), `warmest · ${esc(cold.at(-1).id)}`], [fmt(cold.at(-1).t - cold[0].t + (F ? -32 : 0), 't').replace(/^(-?\d+)/, m => m), 'spread across one country']].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join('');
+  const k = $('#kpis').children[3].querySelector('b'); const sp = cold.at(-1).t - cold[0].t; k.textContent = F ? Math.round(sp * 9 / 5) + ' °F' : Math.round(sp) + ' °C';
+  const row = s => `<tr><td><span class="sw" style="background:${VARS.t.col((s.t + 30) / 70)}"></span>${esc(s.id)}<span class="note"> · ${s.la.toFixed(1)}°N ${s.lo.toFixed(1)}°E</span></td><td class="n">${esc(fmt(s.t, 't'))}</td><td class="n">${s.e == null || s.e > 9000 ? '–' : Math.round(s.e).toLocaleString() + ' m'}</td></tr>`;
+  $('#cold').innerHTML = cold.slice(0, 5).map(row).join(''); $('#warm').innerHTML = cold.slice(-5).reverse().map(row).join('');
+  const d = new Date(DATA.obs + ':00Z');
+  $('#stamp').textContent = 'NOAA METAR snapshot · ' + d.toLocaleString('en-GB', {timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'}) + ' UTC · ' + d.toLocaleString('en-GB', {timeZone: 'Asia/Shanghai', hour: '2-digit', minute: '2-digit'}) + ' in Beijing';
+};
+const useData = d => { DATA = d; for (const s of DATA.stations) s.cn = inRings(CN.china.r, s.lo, s.la); for (const k in cache) delete cache[k]; summarise(); draw(); };
+
+// size
+const host = $('#map');
+const resize = () => { W = host.clientWidth; S = W / AW; H = Math.round(AH * S); cv.width = W * devicePixelRatio; cv.height = H * devicePixelRatio; cv.style.height = H + 'px'; draw(); };
+const ro = new ResizeObserver(() => { if (Math.abs(host.clientWidth - W) > 1) resize(); });
+
+// interactions
+for (const b of document.querySelectorAll('.tabs button')) b.onclick = () => { V = b.dataset.v; document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); };
+$('#unit').onclick = () => { F = !F; $('#unit').textContent = F ? 'Show °C' : 'Show °F'; summarise(); draw(); };
+$('#dots').onchange = draw;
+cv.addEventListener('pointermove', e => {
+  if (!DATA) return; const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  let best = null, bd = 144; for (const s of DATA.stations) { const [x, y] = px(s.lo, s.la); const d = (x - mx) ** 2 + (y - my) ** 2; if (d < bd) { bd = d; best = s; } }
+  const tip = $('#tip'); if (!best) { tip.style.display = 'none'; return; }
+  tip.innerHTML = `<div><b>${esc(best.id)}</b> ${best.cn ? '· China' : ''}</div><div>${esc(fmt(best.t, 't'))} · dew point ${esc(fmt(best.dp, 'dp'))}</div><div>Wind ${best.ws == null ? '–' : esc(best.ws) + ' kt' + (best.wd != null ? ' from ' + esc(best.wd) + '°' : '') + (best.wg ? ', gusts ' + esc(best.wg) + ' kt' : '')}</div><div>Pressure ${esc(fmt(best.p, 'p'))}${best.wx ? ' · ' + esc(best.wx) : ''}</div><code>${esc(best.raw)}</code>`;
+  tip.style.display = 'block'; const tw = tip.offsetWidth; tip.style.left = Math.min(mx + 14, r.width - tw - 6) + 'px'; tip.style.top = (my + 14 + tip.offsetHeight > r.height ? my - tip.offsetHeight - 10 : my + 14) + 'px';
+});
+cv.addEventListener('pointerleave', () => $('#tip').style.display = 'none');
+Promise.all([fetch('data/metar.json').then(r => r.json()), fetch('data/countries.json').then(r => r.json())]).then(([m, c]) => {
+  const ch = c.find(k => k.n === 'China');
+  // the source polygon includes Taiwan; keep mainland China and Hainan only
+  const twn = r => { const lo = d3.mean(r, q => q[0]), la = d3.mean(r, q => q[1]); return lo > 119.2 && lo < 122.5 && la > 21.5 && la < 25.6; };
+  CN = {all: c, china: {n: 'China', r: ch.r.filter(r => !twn(r))}};
+  buildMasks(); W = host.clientWidth; S = W / AW; H = Math.round(AH * S);
+  cv.width = W * devicePixelRatio; cv.height = H * devicePixelRatio; cv.style.height = H + 'px';
+  useData(m); ro.observe(host);
+  document.fonts && document.fonts.ready.then(draw);
+}).catch(e => { $('#mnote').textContent = 'The map data could not be loaded.'; console.error(e); });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+ "n": 5066,
+ "counts": {
+  "Very low": 381,
+  "Low": 2609,
+  "Moderate": 1210,
+  "High": 817,
+  "Very high": 49
+ },
+ "area_km2": {
+  "Very low": 26.21,
+  "Low": 101.59,
+  "Moderate": 68.56,
+  "High": 83.94,
+  "Very high": 28.44
+ },
+ "weights": {
+  "soil": 2,
+  "slope": 2,
+  "land_use": 1,
+  "distance_to_rivers": 1
+ }
+}
